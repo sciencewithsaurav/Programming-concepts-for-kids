@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pip's Path</title>
+<meta name="claude:search" content="A block coding game for kids with 40 levels. Drag and snap colourful code blocks (move, turn, repeat, until, if/else and magic spells) to guide Pip the robot through a garden, collect gems and reach the flag. Similar to Blockly or Scratch-style visual programming puzzles for beginners.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6f3dc,#0e1d15);--ink:light-dark(#13261a,#e4f1e6);--soft:light-dark(#4b6352,#a9c2b0);--card:light-dark(#ffffff,#16291f);--line:light-dark(#cfe3c2,#2a4434);--band:#1d5b3a;--sun:#ffc928;--sunInk:#3a2a00;--grass:light-dark(#8bcb62,#3f7a35);--grass2:light-dark(#7fc057,#376f2f);--bush:light-dark(#3f8f3a,#24612a);--bush2:light-dark(#5bb04d,#357f37);--path:light-dark(#f3d9a0,#c9a86d);--path2:light-dark(#e2c383,#b0915a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:800 16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:0;padding:0 18px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:0 2px 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header{background:var(--band);color:#fff}
+.bar{max-width:1400px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+header h1{font-size:clamp(32px,5vw,46px);display:flex;align-items:center;gap:10px}
+header h1 svg{width:44px;height:44px}
+.tag{color:#cfe9d6;margin:0;flex:1 1 200px}
+header button{background:#2f7a50;color:#fff;box-shadow:0 2px 0 #123d26}
+.nav{display:flex;gap:8px;align-items:center}
+main{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+.lvhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.chap{color:var(--soft);font-weight:800;width:100%}
+#ltitle{font-size:clamp(30px,4vw,42px)}
+#board{position:relative;background:var(--grass);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--line)}
+#svg{display:block;width:100%;max-height:62vh}
+#toast{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;color:#13261a;border-radius:14px;padding:10px 14px;font-weight:800;box-shadow:0 4px 14px #0004;display:none}
+#toast.show{display:block;animation:pop .25s}
+@keyframes pop{from{transform:translateY(10px);opacity:0}}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}
+#run{background:var(--sun);color:var(--sunInk);font-size:20px;padding:0 28px;box-shadow:0 3px 0 #c99500}
+#run[disabled]{opacity:.6;cursor:default}
+.speed{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--soft);margin-left:auto}
+.speed input{width:110px;accent-color:var(--band)}
+.goal{font-weight:800;font-size:17px;margin:8px 0 4px}
+#hint{background:var(--card);border-radius:14px;padding:10px 14px;margin:8px 0;display:none;border-left:5px solid var(--sun)}
+#count{color:var(--soft);font-weight:700;margin:4px 0}
+#code{position:relative}
+#blockly{height:min(80vh,760px);min-height:460px;border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--line);background:var(--card)}
+#code .tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:5}#code .tools button{padding:0 14px;background:var(--bg)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-weight:800}
+.overlay{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:50}
+.overlay.show{display:grid}
+.panel{background:var(--card);color:var(--ink);border-radius:24px;padding:24px;max-width:760px;width:100%;max-height:90vh;overflow:auto}
+.panel h2{font-size:clamp(32px,5vw,44px)}
+.stars{font-size:52px;letter-spacing:6px;color:var(--line);margin:6px 0}
+.stars b{color:var(--sun);font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.primary{background:var(--sun);color:var(--sunInk);box-shadow:0 3px 0 #c99500}
+.ch{margin:18px 0 0}
+.ch h3{font-size:24px}
+.ch p{margin:0 0 8px;color:var(--soft)}
+.lvls{display:flex;flex-wrap:wrap;gap:8px}
+.lvls button{width:56px;padding:0;display:grid;place-items:center;line-height:1;min-height:56px;background:var(--bg)}
+.lvls button small{font-size:11px;color:#c99500;letter-spacing:1px}
+.lvls button.done{background:light-dark(#d4efc4,#24452f)}
+.lvls button.now{outline:3px solid var(--band)}
+.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.gem{transition:transform .35s,opacity .35s;transform-box:fill-box;transform-origin:center}
+.gem.got{transform:translateY(-14px) scale(1.4);opacity:0}
+.gr{fill:var(--grass)}.gr2{fill:var(--grass2)}.bu{fill:var(--bush)}.bu2{fill:var(--bush2)}.pa{fill:var(--path)}.pa2{fill:var(--path2)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><svg viewBox="-24 -26 48 48" aria-hidden="true"><rect x="-15" y="-11" width="6" height="24" rx="3" fill="#13261a"/><rect x="9" y="-11" width="6" height="24" rx="3" fill="#13261a"/><rect x="-12" y="-14" width="24" height="28" rx="8" fill="#ffc928"/><rect x="-8" y="-10" width="16" height="10" rx="4" fill="#1f2f45"/><circle cx="-3.5" cy="-5" r="2.2" fill="#5ff0ff"/><circle cx="3.5" cy="-5" r="2.2" fill="#5ff0ff"/><path d="M0-14v-6" stroke="#13261a" stroke-width="2"/><circle cy="-21" r="3" fill="#ff5a4e"/></svg>Pip's Path</h1>
+    <p class="tag">Snap code blocks together to guide Pip the robot. 40 levels, 8 chapters. Drag a block back to the left to delete it.</p>
+    <div class="nav">
+      <button id="prev" aria-label="Previous level">◀</button>
+      <button id="all">All levels</button>
+      <button id="next" aria-label="Next level">▶</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section>
+    <div class="lvhead"><span class="chap" id="chap"></span><h2 id="ltitle">Level 1</h2></div>
+    <div id="board"><svg id="svg" viewBox="0 0 240 144" role="img" aria-label="The garden map"></svg><div id="toast" role="status"></div></div>
+    <div class="controls">
+      <button id="run">▶ Run</button>
+      <button id="reset">↺ Reset</button>
+      <button id="hintb">Need a hint?</button>
+      <label class="speed">Speed <input type="range" id="speed" min="0" max="2" value="1"></label>
+    </div>
+    <p class="goal" id="goal"></p>
+    <p id="hint"></p>
+    <p id="count"></p>
+  </section>
+  <section id="code"><div id="blockly"></div><div class="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="clear">Clear</button></div><div id="loading">Loading the blocks…</div></section>
+</main>
+
+<div class="overlay" id="winbox"><div class="panel" role="dialog" aria-labelledby="wint">
+  <h2 id="wint">Level complete!</h2>
+  <div class="stars" id="wstars"></div>
+  <p id="wmsg"></p>
+  <div class="row"><button class="primary" id="wnext">Next level ▶</button><button id="wagain">Try for fewer blocks</button></div>
+</div></div>
+
+<div class="overlay" id="lvbox"><div class="panel" role="dialog" aria-labelledby="lvt">
+  <div class="row" style="margin:0;justify-content:space-between;align-items:center"><h2 id="lvt">Choose a level</h2><button id="lvclose">Close</button></div>
+  <div id="lvlist"></div>
+</div></div>
+
+<script src="blockly.min.js"></script>
+<script src="game.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = 48, DUR = [560, 320, 140];
+let cur = 0, ws = null, playing = null, pose = null, dirty = false;
+
+const store = (() => {
+  try { const s = JSON.parse(localStorage.getItem('pips-path') || '{}'); return { stars: s.stars || {}, progs: s.progs || {}, last: s.last || 0 }; }
+  catch (e) { return { stars: {}, progs: {}, last: 0 }; }
+})();
+const save = () => { try { localStorage.setItem('pips-path', JSON.stringify(store)); } catch (e) {} };
+
+// ---------- Blocks
+const C = { move: '#3b7fd6', pick: '#d99a00', loop: '#ee7d1f', logic: '#8b5cf6', spell: '#e0457b' };
+const CONDS = [['path ahead', 'ahead'], ['path to the left', 'left'], ['path to the right', 'right'], ['gem here', 'gem']];
+const DO = [{ type: 'input_statement', name: 'DO' }];
+const stmt = { previousStatement: null, nextStatement: null };
+const BK = !!window.Blockly;
+if (BK) Blockly.common.defineBlocksWithJsonArray([
+  { type: 'start', message0: 'when Run is pressed', nextStatement: null, style: 'start_blocks' },
+  { type: 'move', message0: 'move forward', ...stmt, colour: C.move },
+  { type: 'left', message0: 'turn left ↺', ...stmt, colour: C.move },
+  { type: 'right', message0: 'turn right ↻', ...stmt, colour: C.move },
+  { type: 'pick', message0: 'pick up gem', ...stmt, colour: C.pick },
+  { type: 'rep', message0: 'repeat %1 times', args0: [{ type: 'field_number', name: 'N', value: 3, min: 1, max: 20, precision: 1 }], message1: '%1', args1: DO, ...stmt, colour: C.loop },
+  { type: 'until', message0: 'repeat until at flag', message1: '%1', args1: DO, ...stmt, colour: C.loop },
+  { type: 'while', message0: 'repeat while %1', args0: [{ type: 'field_dropdown', name: 'COND', options: CONDS.slice(0, 3) }], message1: '%1', args1: DO, ...stmt, colour: C.loop },
+  { type: 'if', message0: 'if %1', args0: [{ type: 'field_dropdown', name: 'COND', options: CONDS }], message1: '%1', args1: DO, ...stmt, colour: C.logic },
+  { type: 'ifelse', message0: 'if %1', args0: [{ type: 'field_dropdown', name: 'COND', options: CONDS }], message1: '%1', args1: DO, message2: 'else', message3: '%1', args3: [{ type: 'input_statement', name: 'ELSE' }], ...stmt, colour: C.logic },
+  { type: 'fdef', message0: 'magic spell is', message1: '%1', args1: DO, colour: C.spell },
+  { type: 'fcall', message0: 'cast magic spell', ...stmt, colour: C.spell },
+]);
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const mkTheme = (name, dark) => Blockly.Theme.defineTheme(name, {
+  base: Blockly.Themes.Classic,
+  blockStyles: { start_blocks: { colourPrimary: '#2a9a55', colourSecondary: '#2a9a55', colourTertiary: '#1c7340', hat: 'cap' } },
+  componentStyles: {
+    workspaceBackgroundColour: dark ? '#16291f' : '#ffffff', flyoutBackgroundColour: dark ? '#203a2c' : '#e9f4e1',
+    flyoutOpacity: 1, scrollbarColour: dark ? '#4c6b58' : '#b9d3ab', insertionMarkerColour: dark ? '#fff' : '#000',
+  },
+  fontStyle: { family: 'Nunito, sans-serif', weight: '800', size: 13 },
+});
+const themes = BK ? { l: mkTheme('pipLight', false), d: mkTheme('pipDark', true) } : {};
+
+function compile(b) {
+  const out = [];
+  for (; b; b = b.getNextBlock()) {
+    const x = { id: b.id }, body = n => compile(b.getInputTargetBlock(n));
+    switch (b.type) {
+      case 'move': x.t = 'F'; break;
+      case 'left': x.t = 'L'; break;
+      case 'right': x.t = 'R'; break;
+      case 'pick': x.t = 'P'; break;
+      case 'fcall': x.t = 'C'; break;
+      case 'rep': x.t = 'rep'; x.n = Number(b.getFieldValue('N')) || 0; x.body = body('DO'); break;
+      case 'until': x.t = 'until'; x.body = body('DO'); break;
+      case 'while': x.t = 'while'; x.cond = b.getFieldValue('COND'); x.body = body('DO'); break;
+      case 'if': case 'ifelse':
+        x.t = 'if'; x.cond = b.getFieldValue('COND'); x.body = body('DO');
+        x.els = b.type === 'ifelse' ? body('ELSE') : null; break;
+      default: continue;
+    }
+    out.push(x);
+  }
+  return out;
+}
+const startBlock = () => ws.getBlocksByType('start', false)[0];
+const spellBlock = () => ws.getBlocksByType('fdef', false)[0];
+function counts() {
+  const st = startBlock(), fd = spellBlock();
+  const used = (st ? st.getDescendants(false).length - 1 : 0) + (fd ? fd.getDescendants(false).length : 0);
+  const total = ws.getAllBlocks(false).length - (st ? 1 : 0);
+  return { used, loose: total - used };
+}
+function showCount() {
+  if (!ws) return;
+  const lv = LEVELS[cur], { used, loose } = counts();
+  $('count').textContent = `Blocks used: ${used}. Best possible: ${lv.par}.` +
+    (loose ? ` ${loose} block${loose > 1 ? 's are' : ' is'} not attached and won't run.` : '');
+}
+
+// ---------- Board drawing
+const PIP = `<g id="pip"><g id="pipb">
+<ellipse cx="2" cy="4" rx="16" ry="15" fill="#0002"/>
+<rect x="-15" y="-11" width="6" height="24" rx="3" fill="#24323f"/><rect x="9" y="-11" width="6" height="24" rx="3" fill="#24323f"/>
+<rect x="-12" y="-14" width="24" height="28" rx="8" fill="#ffc928" stroke="#c99500" stroke-width="2"/>
+<rect x="-8" y="-10" width="16" height="10" rx="4" fill="#1f2f45"/>
+<circle cx="-3.5" cy="-5" r="2.2" fill="#5ff0ff"/><circle cx="3.5" cy="-5" r="2.2" fill="#5ff0ff"/>
+<path d="M-5 6h10M-5 10h10" stroke="#c99500" stroke-width="2" stroke-linecap="round"/>
+<path d="M0-14v-6" stroke="#24323f" stroke-width="2"/><circle cy="-21" r="3.2" fill="#ff5a4e"/>
+</g></g>`;
+const hash = (r, c) => ((r * 73856093) ^ (c * 19349663)) >>> 0;
+function drawBoard() {
+  const lv = LEVELS[cur], m = parseMap(lv.map), W = m.w * S, H = m.h * S;
+  const open = (r, c) => r >= 0 && c >= 0 && r < m.h && c < m.w && m.rows[r][c] !== '#';
+  const svg = $('svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let h = `<rect class="gr" width="${W}" height="${H}"/>`, paths = '', deco = '';
+  for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) {
+    const x = c * S, y = r * S, k = hash(r, c);
+    if ((r + c) % 2) h += `<rect class="gr2" x="${x}" y="${y}" width="${S}" height="${S}"/>`;
+    if (!open(r, c)) {
+      const near = open(r - 1, c) || open(r + 1, c) || open(r, c - 1) || open(r, c + 1);
+      const cx = x + S / 2, cy = y + S / 2;
+      if (near || k % 3 === 0) {
+        if (k % 4 === 0) deco += `<circle cx="${cx + 3}" cy="${cy + 5}" r="17" fill="#0002"/><circle class="bu" cx="${cx}" cy="${cy}" r="17"/><circle class="bu2" cx="${cx - 5}" cy="${cy - 6}" r="8"/><circle cx="${cx + 7}" cy="${cy + 4}" r="2.5" fill="#ff7aa8"/><circle cx="${cx - 6}" cy="${cy + 7}" r="2.5" fill="#fff1a8"/>`;
+        else deco += `<circle cx="${cx + 3}" cy="${cy + 4}" r="15" fill="#0002"/><circle class="bu" cx="${cx - 6}" cy="${cy + 3}" r="11"/><circle class="bu" cx="${cx + 6}" cy="${cy + 2}" r="11"/><circle class="bu2" cx="${cx}" cy="${cy - 6}" r="11"/>`;
+      } else if (k % 5 === 1) deco += `<path d="M${x + 16} ${y + 30}l3-8 3 8M${x + 26} ${y + 22}l3-7 3 7" stroke="#2f6e2a" stroke-width="2" fill="none" opacity=".5"/>`;
+      continue;
+    }
+    paths += `<rect class="pa" x="${x + 5}" y="${y + 5}" width="${S - 10}" height="${S - 10}" rx="12"/>`;
+    if (open(r, c + 1)) paths += `<rect class="pa" x="${x + S / 2}" y="${y + 5}" width="${S}" height="${S - 10}"/>`;
+    if (open(r + 1, c)) paths += `<rect class="pa" x="${x + 5}" y="${y + S / 2}" width="${S - 10}" height="${S}"/>`;
+    deco += `<circle class="pa2" cx="${x + 12 + k % 20}" cy="${y + 14 + (k >> 5) % 20}" r="2.5"/>`;
+  }
+  h += paths + deco;
+  const [gr, gc] = m.goal;
+  h += `<g transform="translate(${gc * S + S / 2} ${gr * S + S / 2})"><ellipse cy="15" rx="10" ry="4" fill="#0003"/><rect x="-2" y="-19" width="4" height="34" rx="2" fill="#5b4632"/><path d="M2-19 L20-12 L2-5Z" fill="#ef4136"/><circle cy="-20" r="3" fill="#ffc928"/></g>`;
+  for (const g of m.gems) {
+    const [r, c] = g.split(',').map(Number);
+    h += `<g class="gem" id="g${r}_${c}"><g transform="translate(${c * S + S / 2} ${r * S + S / 2})"><ellipse cy="13" rx="9" ry="3" fill="#0003"/><path d="M0-13 L11-3 L0 11 L-11-3Z" fill="#3cc8ef" stroke="#127fa6" stroke-width="2" stroke-linejoin="round"/><path d="M-11-3H11M0-13 L-4-3 L0 11 L4-3Z" fill="none" stroke="#127fa6" stroke-width="1.2" opacity=".6"/><path d="M-3-9 L-6-4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g>`;
+  }
+  svg.innerHTML = h + PIP;
+  pose = { r: m.start[0], c: m.start[1], a: lv.d * 90 };
+  place();
+}
+function place() {
+  const p = pose;
+  $('pip').setAttribute('transform', `translate(${p.c * S + S / 2} ${p.r * S + S / 2}) rotate(${p.a})`);
+}
+const wait = ms => new Promise(res => setTimeout(res, ms));
+function tween(to, ms) {
+  const from = { ...pose };
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = t => {
+      const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+      for (const key of ['r', 'c', 'a']) pose[key] = from[key] + (to[key] - from[key]) * e;
+      place();
+      k < 1 ? requestAnimationFrame(step) : res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+function shake() { const b = $('pipb'); b.classList.remove('shake'); void b.getBBox(); b.classList.add('shake'); }
+
+// ---------- Running
+const MSG = {
+  crash: 'Bonk! Pip bumped into a bush. Check your moves and turns.',
+  nogem: 'There is no gem here to pick up. Pick up only when Pip stands on a gem.',
+  short: 'Pip stopped before reaching the flag. Add more blocks!',
+  loop: 'Pip is going round and round and never gets there. Check your loop.',
+  empty: 'Attach some blocks under "when Run is pressed" first.',
+};
+function stop() {
+  playing = null;
+  if (ws) ws.highlightBlock(null);
+  $('run').disabled = false;
+}
+function reset() { stop(); $('toast').classList.remove('show'); drawBoard(); dirty = false; }
+async function play() {
+  if (playing) return;
+  if (dirty) reset();
+  const lv = LEVELS[cur];
+  const main = compile(startBlock()?.getNextBlock());
+  const fd = spellBlock();
+  if (!main.length) { toast(MSG.empty); return; }
+  const token = {}; playing = token; dirty = true;
+  $('run').disabled = true; $('toast').classList.remove('show');
+  const res = run(lv, main, fd ? compile(fd.getInputTargetBlock('DO')) : null);
+  const ms = () => DUR[$('speed').value];
+  for (const e of res.events) {
+    if (playing !== token) return;
+    if (e.a === 'hl') { ws.highlightBlock(e.id || null); continue; }
+    if (e.a === 'move') await tween({ r: e.r, c: e.c, a: pose.a }, ms());
+    else if (e.a === 'turn') await tween({ r: pose.r, c: pose.c, a: pose.a + (e.dir === 'L' ? -90 : 90) }, ms() * .8);
+    else if (e.a === 'pick') { document.getElementById('g' + e.key.replace(',', '_'))?.classList.add('got'); await wait(ms() * .8); }
+    else if (e.a === 'bump') {
+      const D = [[-1, 0], [0, 1], [1, 0], [0, -1]][e.d], home = { ...pose };
+      await tween({ r: pose.r + D[0] * .3, c: pose.c + D[1] * .3, a: pose.a }, ms() * .5);
+      await tween(home, ms() * .5); shake();
+    } else if (e.a === 'nogem') { shake(); await wait(ms()); }
+  }
+  if (playing !== token) return;
+  stop();
+  if (res.result === 'win') return win();
+  toast(res.result === 'missed' ? `Pip reached the flag, but ${res.gemsLeft} gem${res.gemsLeft > 1 ? 's are' : ' is'} still waiting. Collect them all!` : MSG[res.result]);
+}
+function win() {
+  const lv = LEVELS[cur], { used } = counts();
+  const stars = used <= lv.par ? 3 : used <= lv.par + 3 ? 2 : 1;
+  store.stars[lv.n] = Math.max(stars, store.stars[lv.n] || 0); save();
+  $('wint').textContent = cur === LEVELS.length - 1 ? 'You finished every level!' : ['Nice job!', 'Level complete!', 'Brilliant!'][stars - 1];
+  $('wstars').innerHTML = '<b>★</b>'.repeat(stars) + '★'.repeat(3 - stars);
+  $('wmsg').textContent = stars === 3
+    ? `You used ${used} blocks. That's the smallest possible program. Perfect!`
+    : `You used ${used} blocks. It can be done with ${lv.par}. Can you find a shorter way?`;
+  $('wnext').style.display = cur < LEVELS.length - 1 ? '' : 'none';
+  $('winbox').classList.add('show');
+  $('wnext').focus();
+}
+
+// ---------- Levels
+function load(i) {
+  stop();
+  cur = Math.max(0, Math.min(LEVELS.length - 1, i));
+  store.last = cur; save();
+  const lv = LEVELS[cur], ch = CHAPTERS[lv.ch];
+  $('chap').textContent = `Chapter ${lv.ch + 1}: ${ch.name}. ${ch.blurb}`;
+  $('ltitle').textContent = `Level ${lv.n}: ${lv.title}`;
+  const g = parseMap(lv.map).gems.length;
+  $('goal').textContent = g ? `Goal: pick up all ${g} gems, then reach the flag.` : 'Goal: get Pip to the flag.';
+  $('hint').textContent = lv.hint; $('hint').style.display = 'none';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === LEVELS.length - 1;
+  $('toast').classList.remove('show');
+  drawBoard(); dirty = false;
+  if (!BK) { $('loading').textContent = 'The code blocks could not load. Please reload the page.'; $('run').disabled = true; return; }
+  if (ws) ws.dispose();
+  ws = Blockly.inject($('blockly'), {
+    toolbox: { kind: 'flyoutToolbox', contents: lv.blocks.map(type => ({ kind: 'block', type })) },
+    renderer: 'zelos', theme: isDark() ? themes.d : themes.l, trashcan: false, sounds: false,
+    maxInstances: { fdef: 1 }, zoom: { controls: false, startScale: .8, wheel: false },
+    move: { scrollbars: true, drag: true, wheel: true },
+  });
+  const saved = store.progs[lv.n];
+  if (saved) try { Blockly.serialization.workspaces.load(saved, ws); } catch (e) { ws.clear(); }
+  if (!startBlock()) { const b = ws.newBlock('start'); b.initSvg(); b.render(); b.moveBy(24, 24); }
+  ws.getBlocksByType('start', false).forEach(b => b.setDeletable(false));
+  ws.addChangeListener(e => {
+    if (e.isUiEvent) return;
+    store.progs[lv.n] = Blockly.serialization.workspaces.save(ws); save(); showCount();
+    if (dirty && !playing) reset();
+  });
+  $('loading').style.display = 'none';
+  showCount();
+}
+function levelList() {
+  $('lvlist').innerHTML = CHAPTERS.map((ch, ci) => `<div class="ch"><h3>${ci + 1}. ${ch.name}</h3><p>${ch.blurb}</p><div class="lvls">` +
+    LEVELS.filter(l => l.ch === ci).map(l => {
+      const s = store.stars[l.n] || 0;
+      return `<button data-i="${l.n - 1}" class="${s ? 'done' : ''} ${l.n - 1 === cur ? 'now' : ''}" aria-label="Level ${l.n}${s ? ', ' + s + ' stars' : ''}">${l.n}<small>${'★'.repeat(s)}</small></button>`;
+    }).join('') + '</div></div>').join('');
+  $('lvbox').classList.add('show');
+}
+
+$('run').onclick = play;
+$('zin').onclick = () => ws && ws.zoomCenter(1);
+$('zout').onclick = () => ws && ws.zoomCenter(-1);
+$('clear').onclick = () => { if (!ws) return; ws.getAllBlocks(false).filter(b => b.type !== 'start' && !b.getParent()).forEach(b => b.dispose(false)); startBlock()?.getNextBlock()?.dispose(false); };
+$('reset').onclick = reset;
+$('hintb').onclick = () => { const h = $('hint'); h.style.display = h.style.display === 'none' ? 'block' : 'none'; };
+$('prev').onclick = () => load(cur - 1);
+$('next').onclick = () => load(cur + 1);
+$('all').onclick = levelList;
+$('lvclose').onclick = () => $('lvbox').classList.remove('show');
+$('lvlist').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { $('lvbox').classList.remove('show'); load(+b.dataset.i); } };
+$('wnext').onclick = () => { $('winbox').classList.remove('show'); load(cur + 1); };
+$('wagain').onclick = () => { $('winbox').classList.remove('show'); reset(); };
+for (const o of document.querySelectorAll('.overlay')) o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.overlay').forEach(o => o.classList.remove('show')); });
+addEventListener('resize', () => ws && Blockly.svgResize(ws));
+const syncTheme = () => ws && ws.setTheme(isDark() ? themes.d : themes.l);
+new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+
+const hot = window.claude?.hot;
+hot?.snapshot(() => ({ lv: cur, prog: ws && BK ? Blockly.serialization.workspaces.save(ws) : null }));
+const start = d => {
+  if (d && d.prog && d.lv != null && LEVELS[d.lv]) store.progs[LEVELS[d.lv].n] = d.prog;
+  load(d && d.lv != null ? d.lv : store.last);
+};
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
